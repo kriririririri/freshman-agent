@@ -1,5 +1,6 @@
 from handoff import add_to_queue
 from knowledge import normalize
+from local_model import is_university_question, log_model_failure
 
 MAX_MESSAGE_LENGTH = 1000
 UNIVERSITY_MARKERS = (
@@ -56,6 +57,19 @@ def reply(message, knowledge):
 
     text = normalize(message)
     if any(marker in text for marker in UNIVERSITY_MARKERS):
+        return transfer(category, "Вопрос об университете без ответа в базе.")
+
+    try:
+        about_university = is_university_question(message)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        try:
+            log_model_failure()
+        except OSError:
+            print("Не удалось записать событие сбоя модели.")
+
+        return "Сейчас не могу уточнить вопрос. Попробуй позже или обратись в учебный офис."
+
+    if about_university:
         return transfer(category, "Вопрос об университете без ответа в базе.")
 
     return "У меня пока нет ответа на этот вопрос."
