@@ -3,3 +3,5 @@ __pycache__/
 .env
 staff_queue.jsonl
 model_events.jsonl
+events.jsonl
+events.csv
