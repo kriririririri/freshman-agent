@@ -1,5 +1,6 @@
 import json
 import os
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -14,6 +15,7 @@ BASE_PATH = Path(__file__).with_name("knowledge.json")
 ENV_PATH = Path(__file__).with_name(".env")
 API_URL = "https://api.telegram.org/bot{token}/{method}"
 POLL_TIMEOUT = 30
+SYSTEM_CA_FILE = "/etc/ssl/cert.pem"
 
 START_TEXT = (
     "Привет! Я помощник первокурсника. Спроси, например: «Где находится столовая?». "
@@ -35,10 +37,16 @@ def load_token():
     return ""
 
 
+def make_ssl_context():
+    if os.path.exists(SYSTEM_CA_FILE) and not os.environ.get("SSL_CERT_FILE"):
+        return ssl.create_default_context(cafile=SYSTEM_CA_FILE)
+    return ssl.create_default_context()
+
+
 def call_api(token, method, params=None, timeout=POLL_TIMEOUT + 10):
     data = urllib.parse.urlencode(params or {}).encode("utf-8")
     url = API_URL.format(token=token, method=method)
-    with urllib.request.urlopen(url, data=data, timeout=timeout) as response:
+    with urllib.request.urlopen(url, data=data, timeout=timeout, context=make_ssl_context()) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
