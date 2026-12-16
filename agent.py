@@ -1,7 +1,7 @@
 from handoff import add_to_queue
 from journal import log_event, new_case_id
 from knowledge import normalize
-from local_model import is_university_question, log_model_failure
+from local_model import find_similar_question, is_university_question, log_model_failure
 
 MAX_MESSAGE_LENGTH = 1000
 UNIVERSITY_MARKERS = (
@@ -29,6 +29,14 @@ def classify(message, knowledge):
     return "непонятно или вне темы"
 
 
+def match_with_model(message, knowledge):
+    questions = [key for key in knowledge]
+    try:
+        return find_similar_question(message, questions)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def transfer(category, reason, case_id=None):
     try:
         ticket_id = add_to_queue(category, reason)
@@ -51,6 +59,10 @@ def reply(message, knowledge):
     case_id = new_case_id()
     log_event(case_id, "received")
     category = classify(message, knowledge)
+    if category == "непонятно или вне темы":
+        similar = match_with_model(message, knowledge)
+        if similar:
+            message, category = similar, "вопрос по базе"
     log_event(case_id, "classified", category)
     answer = build_answer(message, knowledge, category, case_id)
     log_event(case_id, "replied", category)
