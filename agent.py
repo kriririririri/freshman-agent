@@ -1,6 +1,6 @@
 from handoff import add_to_queue
 from journal import log_event, new_case_id
-from knowledge import normalize
+from knowledge import normalize, replace_slang
 from local_model import find_similar_question, is_university_question, log_model_failure
 
 MAX_MESSAGE_LENGTH = 1000
@@ -56,6 +56,7 @@ def reply(message, knowledge):
     if len(message) > MAX_MESSAGE_LENGTH:
         return "Сократите сообщение до 1000 символов."
 
+    message = replace_slang(message)
     case_id = new_case_id()
     log_event(case_id, "received")
     category = classify(message, knowledge)

@@ -1,8 +1,33 @@
 import json
+import re
 
 
 def normalize(text):
     return " ".join(text.casefold().split()).rstrip("?!.")
+
+
+SLANG = {
+    "общаг": "общежитие",
+    "столовк": "столовая",
+    "пожрат": "поесть",
+    "похават": "поесть",
+    "препод": "преподаватель",
+    "физр": "физкультура",
+}
+SLANG_EXTRA_LETTERS = 3
+
+
+def replace_slang(text):
+    def fix(match):
+        word = match.group()
+        for stem, standard in SLANG.items():
+            if word == stem:
+                return standard
+            if not stem.endswith("ь") and word.startswith(stem) and len(word) <= len(stem) + SLANG_EXTRA_LETTERS:
+                return standard
+        return word
+
+    return re.sub(r"[а-яё]+", fix, text.casefold())
 
 
 def load_knowledge(path):
