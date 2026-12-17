@@ -10,6 +10,7 @@ STOP_WORDS = {
     "чтобы", "это", "все", "при", "тебя", "если", "они", "вообще", "нужно", "хочу", "надо",
 }
 MAX_CANDIDATES = 3
+MIN_SHARED_PART = 0.5
 
 
 def word_stems(text):
@@ -37,8 +38,13 @@ def ask_model(system, prompt, tokens=8):
 
 def find_similar_question(message, questions):
     stems = word_stems(message)
-    scored = [(len(stems & word_stems(question)), question) for question in questions]
-    candidates = sorted((item for item in scored if item[0] > 0), key=lambda item: -item[0])
+    scored = []
+    for question in questions:
+        question_stems = word_stems(question)
+        common = len(stems & question_stems)
+        if common and max(common / len(stems), common / len(question_stems)) >= MIN_SHARED_PART:
+            scored.append((common, question))
+    candidates = sorted(scored, key=lambda item: -item[0])
     for _, question in candidates[:MAX_CANDIDATES]:
         answer = ask_model(
             "Ты сравниваешь два вопроса студента. Ответь одним словом: ДА, если они "
